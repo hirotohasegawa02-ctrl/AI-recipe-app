@@ -9,7 +9,42 @@ from datetime import datetime
 
 import streamlit as st
 
-DEMO_EXPIRATION_DATE = "2026-10-31 23:59:59"
+from password_hash import verify_passcode
+
+_DOTENV_LOADED = False
+
+
+def _load_local_dotenv():
+    """`.env` を os.environ に取り込む（既存の環境変数は上書きしない）。"""
+    global _DOTENV_LOADED
+    if _DOTENV_LOADED:
+        return
+    _DOTENV_LOADED = True
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths = (
+        os.path.join(here, ".env"),
+        os.path.join(os.path.dirname(here), ".env"),
+    )
+    for path in paths:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8-sig") as handle:
+                for raw in handle:
+                    line = raw.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    if line.lower().startswith("export "):
+                        line = line[7:].strip()
+                    key, _, val = line.partition("=")
+                    key = key.strip()
+                    val = val.strip().strip('"').strip("'")
+                    if key and key not in os.environ:
+                        os.environ[key] = val
+        except OSError:
+            continue
+
+DEMO_EXPIRATION_DATE = "2027-12-31 23:59:59"
 RUNTIME_SETTINGS_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "runtime_settings.json"
 )
@@ -37,12 +72,15 @@ def _as_bool(value, default=False):
 
 
 def _secret_value(key, default=None):
+    _load_local_dotenv()
     try:
         secrets = st.secrets
         if key in secrets:
             return secrets[key]
     except Exception:
         pass
+    if key in os.environ:
+        return os.environ.get(key)
     return default
 
 
@@ -50,6 +88,7 @@ def _safe_equals(left, right):
     a = str(left or "").encode("utf-8")
     b = str(right or "").encode("utf-8")
     if len(a) != len(b):
+        hmac.compare_digest(a, a)
         return False
     return hmac.compare_digest(a, b)
 
@@ -73,27 +112,27 @@ def save_runtime_settings(updates):
 
 
 def get_admin_credentials():
-    username = str(
-        _secret_value("ADMIN_USERNAME", os.environ.get("ADMIN_USERNAME", "")) or ""
-    ).strip()
-    password = str(
-        _secret_value("ADMIN_PASSWORD", os.environ.get("ADMIN_PASSWORD", "")) or ""
-    )
-    return username, password
+    username = str(_secret_value("ADMIN_USERNAME", "") or "").strip()
+    password = str(_secret_value("ADMIN_PASSWORD", "") or "")
+    password_hash = str(_secret_value("ADMIN_PASSWORD_HASH", "") or "").strip()
+    return username, password, password_hash
 
 
 def is_admin_credentials(username, password):
-    admin_user, admin_pass = get_admin_credentials()
-    if not admin_user or not admin_pass:
+    admin_user, admin_pass, admin_hash = get_admin_credentials()
+    if not admin_user or (not admin_pass and not admin_hash):
         return False
     name = str(username or "").strip()
     if not _safe_equals(name, admin_user) and name.casefold() != admin_user.casefold():
         return False
+    if admin_hash:
+        ok, _needs_rehash = verify_passcode(password, admin_hash)
+        return bool(ok)
     return _safe_equals(password, admin_pass)
 
 
 def is_admin_username(username):
-    admin_user, _admin_pass = get_admin_credentials()
+    admin_user, _admin_pass, _admin_hash = get_admin_credentials()
     name = str(username or "").strip()
     if not admin_user or not name:
         return False
@@ -149,11 +188,11 @@ def is_demo_expired(now=None):
 
 
 def _render_admin_gate_login():
-    admin_user, admin_pass = get_admin_credentials()
-    if not admin_user or not admin_pass:
+    admin_user, admin_pass, admin_hash = get_admin_credentials()
+    if not admin_user or (not admin_pass and not admin_hash):
         return
     with st.expander("管理者の方はこちら"):
-        with st.form("gate_admin_login"):
+        with st.form("gate_admin_login", clear_on_submit=True):
             username = st.text_input("管理者ユーザー名")
             password = st.text_input("管理者パスワード", type="password")
             submitted = st.form_submit_button("管理者ログイン")
