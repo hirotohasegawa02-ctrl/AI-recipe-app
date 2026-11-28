@@ -16,7 +16,7 @@
 
 Streamlit で家庭向けの体験を先に固め、同じ仕様を **FastAPI + Flutter** に移植しています。
 
-**公開デモ（ブラウザで触れるサイト）:** Streamlit Community Cloud にデプロイします。GitHub のソースページではなく、`https://….streamlit.app` がアプリ本体です。
+**公開デモ:** [https://smart-kitchen-ai-recipe.streamlit.app](https://smart-kitchen-ai-recipe.streamlit.app)
 
 ---
 
@@ -110,12 +110,13 @@ copy .env.example .env
 `.env` または `streamlit_app/.streamlit/secrets.toml` に `GEMINI_API_KEY` を入れます。実キーはコミットしないでください。
 
 ```bash
-# Web デモ
-cd streamlit_app
-streamlit run app_streamlit.py --server.port 8502
+# Web デモ（Cloud と同じ入口）
+streamlit run app.py --server.port 8502
 
 # Flutter 向け API
 uvicorn api.core_app:app --host 127.0.0.1 --port 8002
+# 互換 API
+uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Flutter は SDK 導入後:
@@ -138,7 +139,7 @@ python -m unittest streamlit_app.test_ux_friction -v
 
 ```
 .
-├── app.py                 # uvicorn app:app（互換 API）
+├── app.py                 # Streamlit Cloud の入口（本体は streamlit_app/）
 ├── api_core.py            # uvicorn api_core:app（Flutter 確定 API のエイリアス）
 ├── api/                   # FastAPI（スキーマ・冪等性・在庫・献立）
 ├── flutter_app/           # Flutter クライアント

@@ -1,19 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-Smart Kitchen AI — FastAPI エントリ。
+Smart Kitchen AI — Streamlit 公開デモのエントリ。
 
-起動:
-    uvicorn app:app --reload --host 0.0.0.0 --port 8000
+Streamlit Community Cloud はリポジトリ直下の app.py を起動します。
+画面本体は streamlit_app/app_streamlit.py です。
 
-Streamlit UI は streamlit_app/app_streamlit.py にあります。
-    streamlit run streamlit_app/app_streamlit.py --server.port 8502
+FastAPI は別プロセスで起動してください:
+    uvicorn api.core_app:app --host 127.0.0.1 --port 8002
+    uvicorn api.main:app --host 127.0.0.1 --port 8000
 """
-from api.main import app
+from __future__ import annotations
 
-__all__ = ["app"]
+import sys
+from pathlib import Path
 
+_STREAMLIT_DIR = Path(__file__).resolve().parent / "streamlit_app"
+if str(_STREAMLIT_DIR) not in sys.path:
+    sys.path.insert(0, str(_STREAMLIT_DIR))
 
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+import app_streamlit as _streamlit_ui  # noqa: E402,F401
