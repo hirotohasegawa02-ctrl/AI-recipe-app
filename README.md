@@ -16,6 +16,8 @@
 
 Streamlit で家庭向けの体験を先に固め、同じ仕様を **FastAPI + Flutter** に移植しています。
 
+**公開デモ（ブラウザで触れるサイト）:** Streamlit Community Cloud にデプロイします。GitHub のソースページではなく、`https://….streamlit.app` がアプリ本体です。
+
 ---
 
 ## 主な機能

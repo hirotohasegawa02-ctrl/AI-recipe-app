@@ -10,10 +10,16 @@ import json
 import math
 import os
 import re
+import sys
 import time
 import uuid
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from urllib.parse import quote
+
+_APP_DIR = str(Path(__file__).resolve().parent)
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
 
 import pandas as pd
 import plotly.express as px
