@@ -11149,13 +11149,6 @@ def _step_texts(steps):
     return out or ["手順が登録されていません"]
 
 
-_COMPONENT_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "st_components")
-cooking_assistant_component = components.declare_component(
-    "cooking_assistant",
-    path=os.path.join(_COMPONENT_ROOT, "cooking_assistant"),
-)
-
-
 def consume_component_event(event, ts_key):
     """コンポーネントからの新規イベントだけを取り出す（同じ ts の再処理を防ぐ）"""
     if not event:
