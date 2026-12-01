@@ -27,7 +27,10 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
 
-st.set_page_config(page_title="Smart Kitchen AI", page_icon="🥦", layout="wide")
+try:
+    st.set_page_config(page_title="Smart Kitchen AI", page_icon="🥦", layout="wide")
+except Exception:
+    pass
 
 from access_control import (
     DEMO_EXPIRATION_DATE,
@@ -2348,6 +2351,22 @@ def render_main_nav():
         horizontal=True,
         label_visibility="collapsed",
     )
+
+
+def _is_streamlit_flow_control(exc):
+    names = {cls.__name__ for cls in type(exc).__mro__}
+    return bool(names & {"RerunException", "StopException", "RerunData"})
+
+
+def _safe_render(label, fn, *args, **kwargs):
+    """ページ描画の例外で白画面にしない。st.rerun / st.stop は通す。"""
+    try:
+        fn(*args, **kwargs)
+    except Exception as exc:
+        if _is_streamlit_flow_control(exc):
+            raise
+        st.error(f"{label}の表示に失敗しました。もう一度タブを開くか、ページを再読み込みしてください。")
+        st.exception(exc)
 
 
 def _inventory_qty_is_blank(row):
@@ -12312,7 +12331,7 @@ if st.session_state.get("main_nav") == NAV_RECIPE:
         df_inv = df_inv[df_inv["has_stock"].fillna(1).astype(int) != 0]
 
     if st.session_state.get("recipe_sub_nav") == RECIPE_SUB_MASTER:
-        render_master_recipe_gallery(df_inv)
+        _safe_render("定番レシピ", render_master_recipe_gallery, df_inv)
 
     elif st.session_state.get("recipe_sub_nav") == RECIPE_SUB_AI:
         st.header("🪄 残り物アレンジ")
@@ -12588,28 +12607,28 @@ if st.session_state.get("main_nav") == NAV_RECIPE:
 # 画面: 買い物リスト
 # ==========================================
 if st.session_state.get("main_nav") == NAV_COLUMN:
-    render_chef_column_page()
+    _safe_render("プロのまかないコラム", render_chef_column_page)
 
 if st.session_state.get("main_nav") == NAV_SHOP:
-    render_shopping_list_panel()
+    _safe_render("買い物リスト", render_shopping_list_panel)
 
 # ==========================================
 # 画面: 自動献立カレンダー
 # ==========================================
 if st.session_state.get("main_nav") == NAV_CALENDAR:
-    render_meal_calendar_panel()
+    _safe_render("自動献立カレンダー", render_meal_calendar_panel)
 
 # ==========================================
 # 画面: 栄養診断
 # ==========================================
 if st.session_state.get("main_nav") == NAV_NUTRITION:
-    render_nutrition_dashboard()
+    _safe_render("栄養診断", render_nutrition_dashboard)
 
 # ==========================================
 # 画面: マイページ
 # ==========================================
 if st.session_state.get("main_nav") == NAV_MYPAGE:
-    render_my_page()
+    _safe_render("マイページ", render_my_page)
 
 # ==========================================
 # 画面: 家計・支出
